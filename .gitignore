@@ -50,6 +50,8 @@ dist/
 # Wyniki eksperymentów i benchmarków
 results/
 benchmark_results/
+# wyniki pomiarów KMP vs naiwny trafiają do repozytorium (załącznik M6)
+!experiments/results/
 
 # na ten moment nie odkomentować/później warto
 #experiments/
