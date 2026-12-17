@@ -21,6 +21,16 @@ def test_same_point_same_data():
     assert a == b
 
 
+def test_pattern_lengths_grid():
+    points = [p for p in run_benchmark.grid() if p[0] == "pattern_lengths"]
+
+    assert len(points) == 6 * 4
+    assert {p[1] for p in points} == {
+        "uniform_2", "uniform_4", "uniform_26", "uniform_256", "natural_pl", "natural_en",
+    }  # fmt: skip
+    assert {(p[2], p[3]) for p in points} == {(10**6, m) for m in (4, 8, 24, 28)}
+
+
 def test_naive_budget_skips_only_worst_cases():
     assert run_benchmark.skip_naive("naive_worst", 10**7, 1024)
     assert not run_benchmark.skip_naive("uniform_26", 10**7, 1024)

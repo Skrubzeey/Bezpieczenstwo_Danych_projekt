@@ -56,6 +56,8 @@ N_VALUES = [10**3, 10**4, 10**5, 10**6]
 N_BIG = 10**7  # tylko uniform_26 – jeden punkt dla bardzo długiego tekstu
 N_FIXED = 2 * 10**4  # eksperyment "czas w funkcji m" (+ pamięć)
 M_VALUES = [4, 8, 16, 32, 64, 128, 256, 512, 1024]
+N_PATTERNS = 10**6  # eksperyment "długości wzorców" na danych typowych
+M_PATTERNS = [4, 8, 24, 28]
 
 # Limit porównań naiwnego w przypadkach pesymistycznych: (n-m+1)*m.
 # Powyżej tej wartości jeden przebieg w Pythonie trwa zbyt długo.
@@ -77,6 +79,8 @@ DATASETS = {
     },
     **{name: (lambda n, m, rng, f=f: f(n, m)) for name, f in WORST_CASES.items()},
 }
+TYPICAL = [d for d in DATASETS if d not in WORST_CASES]  # 4 alfabety + PL + EN
+EXPERIMENTS = ["time_vs_n", "time_vs_m", "pattern_lengths"]
 
 
 def grid():
@@ -87,6 +91,9 @@ def grid():
         for m in M_VALUES:
             yield "time_vs_m", dataset, N_FIXED, m
     yield "time_vs_n", "uniform_26", N_BIG, M_FIXED
+    for dataset in TYPICAL:
+        for m in M_PATTERNS:
+            yield "pattern_lengths", dataset, N_PATTERNS, m
 
 
 def make_case(dataset, n, m):
@@ -241,6 +248,11 @@ def measure_point(experiment, dataset, n, m):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--machine", required=True, help="krótka nazwa, np. imię")
+    parser.add_argument(
+        "--experiment",
+        choices=EXPERIMENTS,
+        help="zmierz tylko ten eksperyment i dopisz wyniki do istniejącego pliku",
+    )
     args = parser.parse_args()
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -251,11 +263,14 @@ def main():
     meta["ref_ns"] = reference_ns()
     print(f"Benchmark referencyjny: {meta['ref_ns'] / 1e6:.1f} ms")
 
-    points = list(grid())
+    points = [p for p in grid() if args.experiment in (None, p[0])]
+    # shortcut: ponowne dopisanie tego samego eksperymentu podwaja powtórzenia, wtedy usuń stare wiersze ręcznie
+    append = args.experiment is not None and out.exists()
     started = time.perf_counter()
-    with out.open("w", newline="", encoding="utf-8") as f:
+    with out.open("a" if append else "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
-        writer.writeheader()
+        if not append:
+            writer.writeheader()
         for i, point in enumerate(points, 1):
             print(f"[{i}/{len(points)}] {point}", flush=True)
             for row in measure_point(*point):

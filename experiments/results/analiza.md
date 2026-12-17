@@ -1,6 +1,7 @@
 # Wyniki i analiza (M5 R8, R9)
 
-> Wszystkie liczby pochodzą z pliku `raw_edvard.csv` (pomiar z 11.12.2026).
+> Wszystkie liczby pochodzą z pliku `raw_edvard.csv` (pomiar z 11.12.2026;
+> eksperyment z długościami wzorców 4, 8, 24, 28 – z 17.12.2026).
 > Pełne tabele: [`tabele.md`](tabele.md), dane zbiorcze: [`summary.csv`](summary.csv).
 > Gdy dojdą pliki `raw_<imie>.csv` z innych maszyn, wystarczy ponownie
 > uruchomić `python -m experiments.analyze` – tabele i wykresy odświeżą się same.
@@ -91,6 +92,53 @@ medianę, a nie średnią.
 | naturalny PL | 115 (14) | 126 (7,3) | 1,03 | 1,03 | – |
 | naturalny EN | 104 (16) | 127 (3,6) | 1,07 | 1,10 | – |
 | losowy σ = 26, n = 10⁷ | 1 120 (56) | 1 200 (48) | 1,04 | 1,04 | 1,04 |
+
+**Długości wzorców 4, 8, 24, 28 na danych typowych, n = 10⁶** (mediana z 10 powtórzeń,
+w nawiasie IQR; teoria dla naiwnego na danych losowych: (1 − pᵐ)/(1 − p), p = 1/σ):
+
+| Zbiór | m | KMP [ms] | naiwny [ms] | porównania / znak KMP | porównania / znak naiwny | teoria naiwny |
+|---|---:|---:|---:|---:|---:|---:|
+| losowy σ = 2 | 4 | 206 (40) | 219 (32) | 1,44 | 1,87 | 1,875 |
+| losowy σ = 2 | 8 | 217 (39) | 213 (29) | 1,50 | 1,99 | 1,992 |
+| losowy σ = 2 | 24 | 214 (42) | 180 (30) | 1,46 | 2,00 | 2,000 |
+| losowy σ = 2 | 28 | 205 (31) | 266 (65) | 1,49 | 2,00 | 2,000 |
+| losowy σ = 4 | 4 | 172 (20) | 147 (8,3) | 1,25 | 1,33 | 1,328 |
+| losowy σ = 4 | 8 | 142 (3,9) | 139 (24) | 1,23 | 1,33 | 1,333 |
+| losowy σ = 4 | 24 | 159 (19) | 144 (29) | 1,25 | 1,33 | 1,333 |
+| losowy σ = 4 | 28 | 203 (46) | 145 (19) | 1,25 | 1,33 | 1,333 |
+| losowy σ = 26 | 4 | 121 (11) | 112 (4,4) | 1,04 | 1,04 | 1,040 |
+| losowy σ = 26 | 8 | 110 (8,4) | 124 (28) | 1,04 | 1,04 | 1,040 |
+| losowy σ = 26 | 24 | 138 (24) | 145 (11) | 1,04 | 1,04 | 1,040 |
+| losowy σ = 26 | 28 | 121 (20) | 150 (40) | 1,04 | 1,04 | 1,040 |
+| losowy σ = 256 | 4 | 118 (24) | 162 (19) | 1,00 | 1,00 | 1,004 |
+| losowy σ = 256 | 8 | 128 (25) | 139 (22) | 1,00 | 1,00 | 1,004 |
+| losowy σ = 256 | 24 | 108 (14) | 152 (20) | 1,00 | 1,00 | 1,004 |
+| losowy σ = 256 | 28 | 123 (12) | 144 (23) | 1,00 | 1,00 | 1,004 |
+| naturalny PL | 4 | 90 (5,2) | 117 (3,0) | 1,02 | 1,02 | – |
+| naturalny PL | 8 | 92 (6,0) | 116 (2,2) | 1,04 | 1,04 | – |
+| naturalny PL | 24 | 106 (2,3) | 126 (24) | 1,04 | 1,04 | – |
+| naturalny PL | 28 | 108 (0,8) | 138 (23) | 1,03 | 1,04 | – |
+| naturalny EN | 4 | 138 (18) | 125 (4,4) | 1,18 | 1,19 | – |
+| naturalny EN | 8 | 93 (19) | 111 (4,6) | 1,01 | 1,01 | – |
+| naturalny EN | 24 | 154 (30) | 128 (4,3) | 1,19 | 1,20 | – |
+| naturalny EN | 28 | 129 (25) | 157 (9,5) | 1,19 | 1,21 | – |
+
+Wnioski z tego eksperymentu:
+
+- **Liczba porównań nie zależy od długości wzorca** (poza σ = 2 i m = 4). Na danych
+  losowych zgadza się z teorią z dokładnością do 0,01. Dla σ = 2 i m = 4 naiwny robi
+  1,87 zamiast 2,00 porównania na znak, bo na każdej pozycji porównuje najwyżej m znaków,
+  a przy m = 4 ten limit często zatrzymuje porównywanie – wzór (1 − pᵐ)/(1 − p) przewiduje 1,875.
+- **KMP oszczędza porównania tylko przy małym alfabecie:** dla σ = 2 robi ok. 1,45–1,50
+  porównania na znak zamiast 2,00, dla σ = 4 – 1,25 zamiast 1,33. Dla σ = 26, σ = 256
+  i tekstu naturalnego liczby porównań obu algorytmów są praktycznie równe.
+- **Czasy są zbliżone i bez stałego zwycięzcy:** KMP był szybszy w 15 z 24 punktów,
+  ale różnice zwykle mieszczą się w rozrzucie (IQR sięga 20–30%). Dla tekstu angielskiego
+  m = 4, 24 i 28 dają ok. 1,19 porównania na znak, a m = 8 – 1,01, bo zależy to od tego,
+  jak częste w tekście są pierwsze litery wylosowanego wzorca.
+- W dniu tego pomiaru benchmark referencyjny trwał 23,6 ms zamiast 26,8 ms (inne
+  obciążenie systemu), więc czasy z tej tabeli porównujemy między sobą, a z wcześniejszymi
+  – tylko po normalizacji. To dobrze pokazuje, po co jest normalizacja.
 
 ## 4. Porównanie z teorią (dopasowanie prostej na skali log-log)
 

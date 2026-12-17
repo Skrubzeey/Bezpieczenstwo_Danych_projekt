@@ -90,6 +90,8 @@ def slopes(s):
     for (machine, experiment, dataset, algorithm), g in s.groupby(
         ["machine", "experiment", "dataset", "algorithm"]
     ):
+        if experiment not in ("time_vs_n", "time_vs_m"):
+            continue
         x = g["n"] if experiment == "time_vs_n" else g["m"]
         if len(g) < 3:
             continue
@@ -165,6 +167,17 @@ def write_tables(s, sl, spread):
                      "powtórzenia", "porównania", "pamięć szczytowa [B]"]  # fmt: skip
         out.append("### Czas i pamięć w funkcji m (n = 20 000)\n")
         out.append(md_table(t) + "\n")
+
+        t = sm[(sm.experiment == "pattern_lengths")].copy()
+        if len(t):
+            t["zbiór"] = t["dataset"].map(DATASET_LABELS)
+            t["algorytm"] = t["algorithm"].map(LABELS)
+            t = t[["zbiór", "n", "m", "algorytm", "median_ms", "iqr_ms", "repeats",
+                   "comparisons_per_char", "occurrences"]]  # fmt: skip
+            t.columns = ["zbiór", "n", "m", "algorytm", "mediana [ms]", "IQR [ms]",
+                         "powtórzenia", "porównania / n", "wystąpienia"]  # fmt: skip
+            out.append("### Długości wzorców 4, 8, 24, 28 (n = 10⁶, dane typowe)\n")
+            out.append(md_table(t) + "\n")
 
         t = sl[sl.machine == machine].copy()
         t["zbiór"] = t["dataset"].map(DATASET_LABELS)
